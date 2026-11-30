@@ -7,7 +7,6 @@ import libs.errs.Guard;
 import libs.errs.Result;
 import libs.errs.UnitResult;
 import lombok.Getter;
-import microarch.delivery.core.domain.model.order.Order;
 
 import java.util.UUID;
 
@@ -25,18 +24,6 @@ public class Assignment extends BaseEntity<UUID> {
         this.volume = volume;
         this.location = location;
         this.status = AssignmentStatus.ASSIGNED;
-    }
-
-    public static Result<Assignment, Error> create(Order order) {
-        var result = create(order.getId(), order.getVolume(), order.getLocation());
-        if (result.isFailure()) {
-            return result;
-        }
-        var orderResult = order.assignOrder();
-        if (orderResult.isFailure()) {
-            return Result.failure(orderResult.getError());
-        }
-        return result;
     }
 
     public static Result<Assignment, Error> create(UUID orderId, Volume volume, Location location) {

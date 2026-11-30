@@ -7,6 +7,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -82,6 +83,37 @@ class VolumeTest {
         assertTrue(result.isFailure());
         assertEquals(GeneralErrors.valueMustBeLessOrEqual("value", value, initialValue), result.getError());
         assertEquals(initialValue, volume.getValue());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "0, 0, 0, true",
+            "5, 14, 20, true",
+            "5, 15, 20, true",
+            "5, 16, 20, false",
+            "20, 1, 20, false",
+            "21, 0, 20, false",
+            "0, 2147483647, 2147483647, true",
+            "1, 2147483647, 2147483647, false",
+            "2147483647, 0, 2147483647, true",
+            "2147483647, 2147483647, 2147483647, false"
+    })
+    void checksWhetherSumFitsWithinLimit(int initialValue, int otherValue, int limitValue, boolean expected) {
+        var volume = Volume.create(initialValue).getValueOrThrow();
+        var other = Volume.create(otherValue).getValueOrThrow();
+        var limit = Volume.create(limitValue).getValueOrThrow();
+
+        var result = volume.sumFitsWithin(other, limit);
+
+        assertEquals(expected, result);
+    }
+
+    @Test
+    void rejectsMissingVolumesWhenCheckingSum() {
+        var volume = Volume.create(1).getValueOrThrow();
+
+        assertFalse(volume.sumFitsWithin(null, volume));
+        assertFalse(volume.sumFitsWithin(volume, null));
     }
 
     @Test

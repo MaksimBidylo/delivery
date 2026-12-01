@@ -42,9 +42,14 @@ class CourierTest {
             assertTrue(courier.getAssignments().isEmpty());
         }
 
-        @ParameterizedTest
+        @ParameterizedTest(name = "{0}")
         @MethodSource("invalidArguments")
-        void rejectsInvalidArguments(String name, Location location, Error expectedError) {
+        void rejectsInvalidArguments(
+                String description,
+                String name,
+                Location location,
+                Error expectedError
+        ) {
             var result = Courier.create(name, location);
 
             assertTrue(result.isFailure());
@@ -54,10 +59,30 @@ class CourierTest {
         private static Stream<Arguments> invalidArguments() {
             var location = Location.mustCreate(5, 5);
             return Stream.of(
-                    Arguments.of(null, location, GeneralErrors.valueIsRequired("name")),
-                    Arguments.of("", location, GeneralErrors.valueIsRequired("name")),
-                    Arguments.of("   ", location, GeneralErrors.valueIsRequired("name")),
-                    Arguments.of("Courier", null, GeneralErrors.valueIsRequired("location"))
+                    Arguments.of(
+                            "Имя курьера обязательно",
+                            null,
+                            location,
+                            GeneralErrors.valueIsRequired("name")
+                    ),
+                    Arguments.of(
+                            "Пустое имя курьера отклоняется",
+                            "",
+                            location,
+                            GeneralErrors.valueIsRequired("name")
+                    ),
+                    Arguments.of(
+                            "Имя курьера из пробелов отклоняется",
+                            "   ",
+                            location,
+                            GeneralErrors.valueIsRequired("name")
+                    ),
+                    Arguments.of(
+                            "Местоположение курьера обязательно",
+                            "Courier",
+                            null,
+                            GeneralErrors.valueIsRequired("location")
+                    )
             );
         }
     }
@@ -65,9 +90,14 @@ class CourierTest {
     @Nested
     class Assignment {
 
-        @ParameterizedTest
+        @ParameterizedTest(name = "{0}")
         @MethodSource("successfulCases")
-        void assignsOrderWithoutChangingOrderStatus(Courier courier, Order order, int expectedVolume) {
+        void assignsOrderWithoutChangingOrderStatus(
+                String description,
+                Courier courier,
+                Order order,
+                int expectedVolume
+        ) {
             var result = courier.assignOrder(order);
 
             assertTrue(result.isSuccess());
@@ -78,15 +108,35 @@ class CourierTest {
         private static Stream<Arguments> successfulCases() {
             var location = Location.mustCreate(5, 5);
             return Stream.of(
-                    Arguments.of(courierWithVolume(0), createOrder(1, location), 1),
-                    Arguments.of(courierWithVolume(0), createOrder(20, location), 20),
-                    Arguments.of(courierWithVolume(5), createOrder(15, location), 20)
+                    Arguments.of(
+                            "Назначение заказа пустому курьеру не меняет статус заказа",
+                            courierWithVolume(0),
+                            createOrder(1, location),
+                            1
+                    ),
+                    Arguments.of(
+                            "Пустой курьер может принять заказ на 20 литров",
+                            courierWithVolume(0),
+                            createOrder(20, location),
+                            20
+                    ),
+                    Arguments.of(
+                            "Новый заказ заполняет оставшиеся 15 литров",
+                            courierWithVolume(5),
+                            createOrder(15, location),
+                            20
+                    )
             );
         }
 
-        @ParameterizedTest
+        @ParameterizedTest(name = "{0}")
         @MethodSource("failureCases")
-        void rejectsAssignmentWithoutChangingState(Courier courier, Order order, Error expectedError) {
+        void rejectsAssignmentWithoutChangingState(
+                String description,
+                Courier courier,
+                Order order,
+                Error expectedError
+        ) {
             var originalVolume = courier.getVolume();
 
             var result = courier.assignOrder(order);
@@ -117,13 +167,48 @@ class CourierTest {
                     .getValueOrThrow();
 
             return Stream.of(
-                    Arguments.of(courierWithVolume(0), null, GeneralErrors.valueIsRequired("order")),
-                    Arguments.of(courierWithVolume(0), createOrder(21, location), tooMuchVolume),
-                    Arguments.of(courierWithVolume(5), createOrder(16, location), tooMuchVolume),
-                    Arguments.of(courierWithVolume(20), createOrder(1, location), tooMuchVolume),
-                    Arguments.of(courierWithVolume(1), createOrder(Integer.MAX_VALUE, location), tooMuchVolume),
-                    Arguments.of(assignedCourier, duplicateOrder, Order.Errors.orderAlreadyAssigned()),
-                    Arguments.of(completedCourier, completedDuplicate, Order.Errors.orderAlreadyAssigned())
+                    Arguments.of(
+                            "Отсутствующий заказ нельзя назначить курьеру",
+                            courierWithVolume(0),
+                            null,
+                            GeneralErrors.valueIsRequired("order")
+                    ),
+                    Arguments.of(
+                            "Объём одного заказа превышает вместимость курьера",
+                            courierWithVolume(0),
+                            createOrder(21, location),
+                            tooMuchVolume
+                    ),
+                    Arguments.of(
+                            "Суммарный объём заказов превышает вместимость курьера",
+                            courierWithVolume(5),
+                            createOrder(16, location),
+                            tooMuchVolume
+                    ),
+                    Arguments.of(
+                            "Полностью загруженный курьер не принимает новый заказ",
+                            courierWithVolume(20),
+                            createOrder(1, location),
+                            tooMuchVolume
+                    ),
+                    Arguments.of(
+                            "Максимальный объём заказа отклоняется без переполнения",
+                            courierWithVolume(1),
+                            createOrder(Integer.MAX_VALUE, location),
+                            tooMuchVolume
+                    ),
+                    Arguments.of(
+                            "Курьер не принимает повторно заказ с тем же ID",
+                            assignedCourier,
+                            duplicateOrder,
+                            Order.Errors.orderAlreadyAssigned()
+                    ),
+                    Arguments.of(
+                            "Курьер не принимает заказ из завершённого назначения",
+                            completedCourier,
+                            completedDuplicate,
+                            Order.Errors.orderAlreadyAssigned()
+                    )
             );
         }
     }
@@ -131,9 +216,14 @@ class CourierTest {
     @Nested
     class Completion {
 
-        @ParameterizedTest
+        @ParameterizedTest(name = "{0}")
         @MethodSource("successfulCases")
-        void completesAssignment(Courier courier, UUID orderId, int expectedVolume) {
+        void completesAssignment(
+                String description,
+                Courier courier,
+                UUID orderId,
+                int expectedVolume
+        ) {
             var result = courier.closeAssignment(orderId);
 
             assertTrue(result.isSuccess());
@@ -157,15 +247,35 @@ class CourierTest {
             remainingCourier.closeAssignment(firstOrder.getId()).getOrElseThrow();
 
             return Stream.of(
-                    Arguments.of(fullCourier, fullOrder.getId(), 0),
-                    Arguments.of(partialCourier, partialOrder.getId(), 15),
-                    Arguments.of(remainingCourier, remainingOrder.getId(), 0)
+                    Arguments.of(
+                            "Завершение соседнего заказа освобождает весь объём",
+                            fullCourier,
+                            fullOrder.getId(),
+                            0
+                    ),
+                    Arguments.of(
+                            "Завершение одного заказа сохраняет объём остальных",
+                            partialCourier,
+                            partialOrder.getId(),
+                            15
+                    ),
+                    Arguments.of(
+                            "Завершение последнего заказа освобождает весь объём",
+                            remainingCourier,
+                            remainingOrder.getId(),
+                            0
+                    )
             );
         }
 
-        @ParameterizedTest
+        @ParameterizedTest(name = "{0}")
         @MethodSource("failureCases")
-        void rejectsCompletionWithoutChangingState(Courier courier, UUID orderId, Error expectedError) {
+        void rejectsCompletionWithoutChangingState(
+                String description,
+                Courier courier,
+                UUID orderId,
+                Error expectedError
+        ) {
             var originalVolume = courier.getVolume();
 
             var result = courier.closeAssignment(orderId);
@@ -198,13 +308,42 @@ class CourierTest {
             distantCourier.assignOrder(distantOrder).getOrElseThrow();
 
             return Stream.of(
-                    Arguments.of(courierWithVolume(0), null, GeneralErrors.valueIsRequired("orderId")),
-                    Arguments.of(courierWithVolume(0), new UUID(0, 0), GeneralErrors.valueIsRequired("orderId")),
-                    Arguments.of(nonOwner, foreignOrder.getId(),
-                            GeneralErrors.notFound("assignment", foreignOrder.getId())),
-                    Arguments.of(completedCourier, completedOrder.getId(), Courier.Errors.assignmentAlreadyCompleted()),
-                    Arguments.of(partiallyCompletedCourier, partialOrder.getId(), Courier.Errors.assignmentAlreadyCompleted()),
-                    Arguments.of(distantCourier, distantOrder.getId(), Courier.Errors.distanceFarFromAssignmentLocation())
+                    Arguments.of(
+                            "ID заказа обязателен для завершения назначения",
+                            courierWithVolume(0),
+                            null,
+                            GeneralErrors.valueIsRequired("orderId")
+                    ),
+                    Arguments.of(
+                            "Пустой UUID заказа отклоняется при завершении",
+                            courierWithVolume(0),
+                            new UUID(0, 0),
+                            GeneralErrors.valueIsRequired("orderId")
+                    ),
+                    Arguments.of(
+                            "Курьер не может завершить чужое назначение",
+                            nonOwner,
+                            foreignOrder.getId(),
+                            GeneralErrors.notFound("assignment", foreignOrder.getId())
+                    ),
+                    Arguments.of(
+                            "Повторное завершение назначения отклоняется",
+                            completedCourier,
+                            completedOrder.getId(),
+                            Courier.Errors.assignmentAlreadyCompleted()
+                    ),
+                    Arguments.of(
+                            "Повторное завершение не уменьшает объём остальных заказов",
+                            partiallyCompletedCourier,
+                            partialOrder.getId(),
+                            Courier.Errors.assignmentAlreadyCompleted()
+                    ),
+                    Arguments.of(
+                            "Назначение дальше одного шага нельзя завершить",
+                            distantCourier,
+                            distantOrder.getId(),
+                            Courier.Errors.distanceFarFromAssignmentLocation()
+                    )
             );
         }
     }
@@ -212,9 +351,13 @@ class CourierTest {
     @Nested
     class Movement {
 
-        @ParameterizedTest
+        @ParameterizedTest(name = "{0}")
         @MethodSource("successfulCases")
-        void movesCourier(Courier courier, Location destination) {
+        void movesCourier(
+                String description,
+                Courier courier,
+                Location destination
+        ) {
             var originalVolume = courier.getVolume();
             var originalAssignments = courier.getAssignments();
 
@@ -228,17 +371,42 @@ class CourierTest {
 
         private static Stream<Arguments> successfulCases() {
             return Stream.of(
-                    Arguments.of(courierWithVolume(0), Location.mustCreate(4, 5)),
-                    Arguments.of(courierWithVolume(5), Location.mustCreate(6, 5)),
-                    Arguments.of(courierWithVolume(5), Location.mustCreate(5, 4)),
-                    Arguments.of(courierWithVolume(20), Location.mustCreate(5, 6)),
-                    Arguments.of(courierWithVolume(5), Location.mustCreate(5, 5))
+                    Arguments.of(
+                            "Курьер перемещается на одну клетку влево",
+                            courierWithVolume(0),
+                            Location.mustCreate(4, 5)
+                    ),
+                    Arguments.of(
+                            "Курьер перемещается на одну клетку вправо",
+                            courierWithVolume(5),
+                            Location.mustCreate(6, 5)
+                    ),
+                    Arguments.of(
+                            "Курьер перемещается на одну клетку вверх",
+                            courierWithVolume(5),
+                            Location.mustCreate(5, 4)
+                    ),
+                    Arguments.of(
+                            "Полностью загруженный курьер может переместиться вниз",
+                            courierWithVolume(20),
+                            Location.mustCreate(5, 6)
+                    ),
+                    Arguments.of(
+                            "Курьер может остаться в текущей клетке",
+                            courierWithVolume(5),
+                            Location.mustCreate(5, 5)
+                    )
             );
         }
 
-        @ParameterizedTest
+        @ParameterizedTest(name = "{0}")
         @MethodSource("failureCases")
-        void rejectsMovementWithoutChangingState(Courier courier, Location destination, Error expectedError) {
+        void rejectsMovementWithoutChangingState(
+                String description,
+                Courier courier,
+                Location destination,
+                Error expectedError
+        ) {
             var originalLocation = courier.getLocation();
             var originalVolume = courier.getVolume();
             var originalAssignments = courier.getAssignments();
@@ -255,11 +423,30 @@ class CourierTest {
         private static Stream<Arguments> failureCases() {
             var tooFar = GeneralErrors.valueMustBeLessOrEqual("distance", 2, 1);
             return Stream.of(
-                    Arguments.of(courierWithVolume(5), null, GeneralErrors.valueIsRequired("location")),
-                    Arguments.of(courierWithVolume(5), Location.mustCreate(5, 7), tooFar),
-                    Arguments.of(courierWithVolume(5), Location.mustCreate(6, 6), tooFar),
-                    Arguments.of(courierWithVolume(5), Location.mustCreate(10, 10),
-                            GeneralErrors.valueMustBeLessOrEqual("distance", 10, 1))
+                    Arguments.of(
+                            "Место назначения обязательно для движения",
+                            courierWithVolume(5),
+                            null,
+                            GeneralErrors.valueIsRequired("location")
+                    ),
+                    Arguments.of(
+                            "Движение на две клетки отклоняется",
+                            courierWithVolume(5),
+                            Location.mustCreate(5, 7),
+                            tooFar
+                    ),
+                    Arguments.of(
+                            "Движение по диагонали отклоняется",
+                            courierWithVolume(5),
+                            Location.mustCreate(6, 6),
+                            tooFar
+                    ),
+                    Arguments.of(
+                            "Движение на десять клеток отклоняется",
+                            courierWithVolume(5),
+                            Location.mustCreate(10, 10),
+                            GeneralErrors.valueMustBeLessOrEqual("distance", 10, 1)
+                    )
             );
         }
     }

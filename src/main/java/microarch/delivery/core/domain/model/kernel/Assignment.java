@@ -1,4 +1,4 @@
-package microarch.delivery.core.domain.model;
+package microarch.delivery.core.domain.model.kernel;
 
 import libs.ddd.BaseEntity;
 import libs.errs.Error;
@@ -16,14 +16,14 @@ public class Assignment extends BaseEntity<UUID> {
     private final UUID orderId;
     private final Volume volume;
     private final Location location;
-    private AssigmentStatus status;
+    private AssignmentStatus status;
 
     private Assignment(UUID orderId, Volume volume, Location location) {
         super(UUID.randomUUID());
         this.orderId = orderId;
         this.volume = volume;
         this.location = location;
-        this.status = AssigmentStatus.ASSIGNED;
+        this.status = AssignmentStatus.ASSIGNED;
     }
 
     public static Result<Assignment, Error> create(UUID orderId, Volume volume, Location location) {
@@ -40,6 +40,10 @@ public class Assignment extends BaseEntity<UUID> {
         return Result.success(new Assignment(orderId, volume, location));
     }
 
+    public AssignmentSnapshot toSnapshot() {
+        return new AssignmentSnapshot(getId(), orderId, volume, location, status);
+    }
+
     public UnitResult<Error> completeAssignment(Location couriersLocation) {
         if (couriersLocation == null) {
             return UnitResult.failure(GeneralErrors.valueIsRequired("couriersLocation"));
@@ -48,7 +52,10 @@ public class Assignment extends BaseEntity<UUID> {
         if (distance > 1) {
             return UnitResult.failure(GeneralErrors.valueMustBeLessOrEqual("distance", distance, 1));
         }
-        this.status = AssigmentStatus.COMPLETED;
+        this.status = AssignmentStatus.COMPLETED;
         return UnitResult.success();
+    }
+
+    public record AssignmentSnapshot(UUID id, UUID orderId, Volume volume, Location location, AssignmentStatus status) {
     }
 }

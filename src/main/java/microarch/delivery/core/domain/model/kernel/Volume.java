@@ -57,6 +57,10 @@ public class Volume extends ValueObject<Volume> {
         return Result.success(new Volume(this.value - value));
     }
 
+    public boolean sumFitsWithin(Volume other, Volume limit) {
+        return other != null && limit != null && other.value <= limit.value - this.value;
+    }
+
     @Override
     protected Iterable<Object> equalityComponents() {
         return List.of(value);

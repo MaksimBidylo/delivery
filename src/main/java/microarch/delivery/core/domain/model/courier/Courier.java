@@ -20,7 +20,7 @@ import java.util.UUID;
 
 public class Courier extends Aggregate<UUID> {
 
-    private static final int MAX_VOLUME = 20;
+    private static final Volume MAX_VOLUME = Volume.create(20).getValueOrThrow();
 
     @Getter
     private String name;
@@ -55,10 +55,10 @@ public class Courier extends Aggregate<UUID> {
     }
 
     private boolean isOrderWithinMaxVolume(Volume orderVolume) {
-        return orderVolume != null && MAX_VOLUME - volume.getValue() >= orderVolume.getValue();
+        return volume.sumFitsWithin(orderVolume, MAX_VOLUME);
     }
 
-    public UnitResult<Error> assignOrder(Order order) {
+    public UnitResult<Error> canAssignOrder(Order order) {
         if (order == null) {
             return UnitResult.failure(GeneralErrors.valueIsRequired("order"));
         }
@@ -68,11 +68,19 @@ public class Courier extends Aggregate<UUID> {
         if (assignments.containsKey(order.getId())) {
             return UnitResult.failure(Order.Errors.orderAlreadyAssigned());
         }
+        return UnitResult.success();
+    }
+
+    public UnitResult<Error> assignOrder(Order order) {
+        var validationResult = canAssignOrder(order);
+        if (validationResult.isFailure()) {
+            return validationResult;
+        }
         var volumeResult = this.volume.increase(order.getVolume());
         if (volumeResult.isFailure()) {
             return UnitResult.failure(volumeResult.getError());
         }
-        var assignmentResult = Assignment.create(order);
+        var assignmentResult = Assignment.create(order.getId(), order.getVolume(), order.getLocation());
         if (assignmentResult.isFailure()) {
             return UnitResult.failure(assignmentResult.getError());
         }

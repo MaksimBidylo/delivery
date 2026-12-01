@@ -67,12 +67,12 @@ class CourierTest {
 
         @ParameterizedTest
         @MethodSource("successfulCases")
-        void assignsOrder(Courier courier, Order order, int expectedVolume) {
+        void assignsOrderWithoutChangingOrderStatus(Courier courier, Order order, int expectedVolume) {
             var result = courier.assignOrder(order);
 
             assertTrue(result.isSuccess());
             assertEquals(Volume.create(expectedVolume).getValueOrThrow(), courier.getVolume());
-            assertEquals(Order.Errors.orderAlreadyAssigned(), order.assignOrder().getError());
+            assertTrue(order.assignOrder().isSuccess());
         }
 
         private static Stream<Arguments> successfulCases() {

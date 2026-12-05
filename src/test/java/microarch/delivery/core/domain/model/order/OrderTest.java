@@ -38,9 +38,15 @@ class OrderTest {
             assertEquals(volume, order.getVolume());
         }
 
-        @ParameterizedTest
+        @ParameterizedTest(name = "{0}")
         @MethodSource("invalidArguments")
-        void rejectsInvalidArguments(UUID id, Location location, Volume volume, Error expectedError) {
+        void rejectsInvalidArguments(
+                String description,
+                UUID id,
+                Location location,
+                Volume volume,
+                Error expectedError
+        ) {
             var result = Order.create(id, location, volume);
 
             assertTrue(result.isFailure());
@@ -52,12 +58,41 @@ class OrderTest {
             var location = Location.mustCreate(5, 5);
             var volume = Volume.create(1).getValueOrThrow();
             return Stream.of(
-                    Arguments.of(null, location, volume, GeneralErrors.valueIsRequired("id")),
-                    Arguments.of(new UUID(0, 0), location, volume, GeneralErrors.valueIsRequired("id")),
-                    Arguments.of(id, null, volume, GeneralErrors.valueIsRequired("location")),
-                    Arguments.of(id, location, null, GeneralErrors.valueIsRequired("volume")),
-                    Arguments.of(id, location, Volume.ZERO_VOLUME,
-                            GeneralErrors.valueMustBeGreaterThan("volume", 0, 0))
+                    Arguments.of(
+                            "Заказ нельзя создать без ID",
+                            null,
+                            location,
+                            volume,
+                            GeneralErrors.valueIsRequired("id")
+                    ),
+                    Arguments.of(
+                            "Заказ нельзя создать с пустым UUID",
+                            new UUID(0, 0),
+                            location,
+                            volume,
+                            GeneralErrors.valueIsRequired("id")
+                    ),
+                    Arguments.of(
+                            "Заказ нельзя создать без местоположения",
+                            id,
+                            null,
+                            volume,
+                            GeneralErrors.valueIsRequired("location")
+                    ),
+                    Arguments.of(
+                            "Заказ нельзя создать без объёма",
+                            id,
+                            location,
+                            null,
+                            GeneralErrors.valueIsRequired("volume")
+                    ),
+                    Arguments.of(
+                            "Заказ нельзя создать с нулевым объёмом",
+                            id,
+                            location,
+                            Volume.ZERO_VOLUME,
+                            GeneralErrors.valueMustBeGreaterThan("volume", 0, 0)
+                    )
             );
         }
     }
@@ -75,9 +110,13 @@ class OrderTest {
             assertEquals(Order.Errors.orderAlreadyAssigned(), order.assignOrder().getError());
         }
 
-        @ParameterizedTest
+        @ParameterizedTest(name = "{0}")
         @MethodSource("failureCases")
-        void rejectsAssignmentWithoutChangingStatus(Order order, Error expectedError) {
+        void rejectsAssignmentWithoutChangingStatus(
+                String description,
+                Order order,
+                Error expectedError
+        ) {
             var result = order.assignOrder();
 
             assertTrue(result.isFailure());
@@ -87,8 +126,16 @@ class OrderTest {
 
         private static Stream<Arguments> failureCases() {
             return Stream.of(
-                    Arguments.of(assignedOrder(), Order.Errors.orderAlreadyAssigned()),
-                    Arguments.of(completedOrder(), Order.Errors.orderAlreadyCompleted())
+                    Arguments.of(
+                            "Уже назначенный заказ нельзя назначить повторно",
+                            assignedOrder(),
+                            Order.Errors.orderAlreadyAssigned()
+                    ),
+                    Arguments.of(
+                            "Завершённый заказ нельзя назначить",
+                            completedOrder(),
+                            Order.Errors.orderAlreadyCompleted()
+                    )
             );
         }
     }
@@ -106,9 +153,13 @@ class OrderTest {
             assertEquals(Order.Errors.orderAlreadyCompleted(), order.assignOrder().getError());
         }
 
-        @ParameterizedTest
+        @ParameterizedTest(name = "{0}")
         @MethodSource("failureCases")
-        void rejectsCompletionWithoutChangingStatus(Order order, Error expectedError) {
+        void rejectsCompletionWithoutChangingStatus(
+                String description,
+                Order order,
+                Error expectedError
+        ) {
             var result = order.completeOrder();
 
             assertTrue(result.isFailure());
@@ -118,8 +169,16 @@ class OrderTest {
 
         private static Stream<Arguments> failureCases() {
             return Stream.of(
-                    Arguments.of(createOrder(), Order.Errors.orderShouldBeAssigned()),
-                    Arguments.of(completedOrder(), Order.Errors.orderAlreadyCompleted())
+                    Arguments.of(
+                            "Неназначенный заказ нельзя завершить",
+                            createOrder(),
+                            Order.Errors.orderShouldBeAssigned()
+                    ),
+                    Arguments.of(
+                            "Завершённый заказ нельзя завершить повторно",
+                            completedOrder(),
+                            Order.Errors.orderAlreadyCompleted()
+                    )
             );
         }
     }

@@ -39,9 +39,10 @@ class LocationTest {
     @Nested
     class Movement {
 
-        @ParameterizedTest
+        @ParameterizedTest(name = "{0}")
         @MethodSource("movementCases")
         void movesWithinMapWithoutChangingOriginalLocation(
+                String description,
                 Location location,
                 UnaryOperator<Location> movement,
                 Location expectedLocation
@@ -66,14 +67,54 @@ class LocationTest {
             UnaryOperator<Location> down = Location::goDown;
 
             return Stream.of(
-                    Arguments.of(center, left, Location.mustCreate(4, 5)),
-                    Arguments.of(center, right, Location.mustCreate(6, 5)),
-                    Arguments.of(center, up, Location.mustCreate(5, 4)),
-                    Arguments.of(center, down, Location.mustCreate(5, 6)),
-                    Arguments.of(minimum, left, minimum),
-                    Arguments.of(minimum, up, minimum),
-                    Arguments.of(maximum, right, maximum),
-                    Arguments.of(maximum, down, maximum)
+                    Arguments.of(
+                            "Сдвиг влево создаёт соседнюю клетку",
+                            center,
+                            left,
+                            Location.mustCreate(4, 5)
+                    ),
+                    Arguments.of(
+                            "Сдвиг вправо создаёт соседнюю клетку",
+                            center,
+                            right,
+                            Location.mustCreate(6, 5)
+                    ),
+                    Arguments.of(
+                            "Сдвиг вверх создаёт соседнюю клетку",
+                            center,
+                            up,
+                            Location.mustCreate(5, 4)
+                    ),
+                    Arguments.of(
+                            "Сдвиг вниз создаёт соседнюю клетку",
+                            center,
+                            down,
+                            Location.mustCreate(5, 6)
+                    ),
+                    Arguments.of(
+                            "На левой границе сдвиг влево сохраняет исходную клетку",
+                            minimum,
+                            left,
+                            minimum
+                    ),
+                    Arguments.of(
+                            "На верхней границе сдвиг вверх сохраняет исходную клетку",
+                            minimum,
+                            up,
+                            minimum
+                    ),
+                    Arguments.of(
+                            "На правой границе сдвиг вправо сохраняет исходную клетку",
+                            maximum,
+                            right,
+                            maximum
+                    ),
+                    Arguments.of(
+                            "На нижней границе сдвиг вниз сохраняет исходную клетку",
+                            maximum,
+                            down,
+                            maximum
+                    )
             );
         }
     }

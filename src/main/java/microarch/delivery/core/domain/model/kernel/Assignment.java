@@ -18,16 +18,26 @@ public class Assignment extends BaseEntity<UUID> {
     private final Location location;
     private AssignmentStatus status;
 
-    private Assignment(UUID orderId, Volume volume, Location location) {
-        super(UUID.randomUUID());
+    private Assignment(UUID id, UUID orderId, Volume volume, Location location, AssignmentStatus status) {
+        super(id);
         this.orderId = orderId;
         this.volume = volume;
         this.location = location;
-        this.status = AssignmentStatus.ASSIGNED;
+        this.status = status;
     }
 
     public static Result<Assignment, Error> create(UUID orderId, Volume volume, Location location) {
-        var err = Guard.againstNullOrEmpty(orderId, "orderId");
+        return restore(UUID.randomUUID(), orderId, volume, location, AssignmentStatus.ASSIGNED);
+    }
+
+    public static Result<Assignment, Error> restore(
+            UUID id, UUID orderId, Volume volume, Location location, AssignmentStatus status
+    ) {
+        var err = Guard.againstNullOrEmpty(id, "id");
+        if (err != null) {
+            return Result.failure(err);
+        }
+        err = Guard.againstNullOrEmpty(orderId, "orderId");
         if (err != null) {
             return Result.failure(err);
         }
@@ -37,7 +47,10 @@ public class Assignment extends BaseEntity<UUID> {
         if (location == null) {
             return Result.failure(GeneralErrors.valueIsRequired("location"));
         }
-        return Result.success(new Assignment(orderId, volume, location));
+        if (status == null) {
+            return Result.failure(GeneralErrors.valueIsRequired("status"));
+        }
+        return Result.success(new Assignment(id, orderId, volume, location, status));
     }
 
     public AssignmentSnapshot toSnapshot() {

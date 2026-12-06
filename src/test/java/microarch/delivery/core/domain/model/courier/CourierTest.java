@@ -2,6 +2,7 @@ package microarch.delivery.core.domain.model.courier;
 
 import libs.errs.Error;
 import libs.errs.GeneralErrors;
+import microarch.delivery.core.domain.model.kernel.Assignment.AssignmentSnapshot;
 import microarch.delivery.core.domain.model.kernel.AssignmentStatus;
 import microarch.delivery.core.domain.model.kernel.Location;
 import microarch.delivery.core.domain.model.kernel.Volume;
@@ -12,6 +13,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -84,6 +89,107 @@ class CourierTest {
                             GeneralErrors.valueIsRequired("location")
                     )
             );
+        }
+    }
+
+    @Nested
+    class Restoration {
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("failureCases")
+        void testFailureCases(
+                String description,
+                UUID id,
+                Volume volume,
+                Collection<AssignmentSnapshot> assignments,
+                Error expectedError
+        ) {
+            var result = Courier.restore(id, "Courier", Location.mustCreate(5, 5), volume, assignments);
+
+            assertTrue(result.isFailure());
+            assertEquals(expectedError, result.getError());
+        }
+
+        private static Stream<Arguments> failureCases() {
+            var id = UUID.randomUUID();
+            var snapshot = courierWithVolume(5).getAssignments().values().iterator().next();
+            return Stream.of(
+                    Arguments.of(
+                            "Восстановление требует ID курьера",
+                            null,
+                            Volume.ZERO_VOLUME,
+                            List.of(),
+                            GeneralErrors.valueIsRequired("id")
+                    ),
+                    Arguments.of(
+                            "Восстановление отклоняет пустой UUID курьера",
+                            new UUID(0, 0),
+                            Volume.ZERO_VOLUME,
+                            List.of(),
+                            GeneralErrors.valueIsRequired("id")
+                    ),
+                    Arguments.of(
+                            "Восстановление требует текущую загрузку",
+                            id,
+                            null,
+                            List.of(),
+                            GeneralErrors.valueIsRequired("volume")
+                    ),
+                    Arguments.of(
+                            "Восстановление отклоняет загрузку больше 20 литров",
+                            id,
+                            Volume.create(21).getValueOrThrow(),
+                            List.of(),
+                            Courier.Errors.tooMuchVolume()
+                    ),
+                    Arguments.of(
+                            "Восстановление требует коллекцию назначений",
+                            id,
+                            Volume.ZERO_VOLUME,
+                            null,
+                            GeneralErrors.valueIsRequired("assignments")
+                    ),
+                    Arguments.of(
+                            "Загрузка должна совпадать с суммой активных назначений",
+                            id,
+                            Volume.create(5).getValueOrThrow(),
+                            List.of(),
+                            GeneralErrors.valueIsInvalid("volume", 5)
+                    ),
+                    Arguments.of(
+                            "Восстановление отклоняет повторное назначение одного заказа",
+                            id,
+                            Volume.create(5).getValueOrThrow(),
+                            List.of(snapshot, snapshot),
+                            Order.Errors.orderAlreadyAssigned()
+                    ),
+                    Arguments.of(
+                            "Коллекция назначений не может содержать null",
+                            id,
+                            Volume.ZERO_VOLUME,
+                            Collections.singletonList(null),
+                            GeneralErrors.valueIsRequired("assignment")
+                    )
+            );
+        }
+
+        @Test
+        void testIndependentAssignments() {
+            var original = courierWithVolume(5);
+            var originalAssignments = original.getAssignments();
+            var snapshots = new ArrayList<>(originalAssignments.values());
+            var restored = Courier.restore(
+                    original.getId(), original.getName(), original.getLocation(), original.getVolume(), snapshots
+            ).getValueOrThrow();
+            var orderId = originalAssignments.keySet().iterator().next();
+
+            snapshots.clear();
+            restored.closeAssignment(orderId).getOrElseThrow();
+
+            assertEquals(originalAssignments, original.getAssignments());
+            assertEquals(Volume.create(5).getValueOrThrow(), original.getVolume());
+            assertEquals(Volume.ZERO_VOLUME, restored.getVolume());
+            assertEquals(AssignmentStatus.COMPLETED, restored.getAssignments().get(orderId).status());
         }
     }
 

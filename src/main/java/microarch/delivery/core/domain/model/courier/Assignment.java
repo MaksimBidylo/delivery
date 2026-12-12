@@ -1,4 +1,4 @@
-package microarch.delivery.core.domain.model.kernel;
+package microarch.delivery.core.domain.model.courier;
 
 import libs.ddd.BaseEntity;
 import libs.errs.Error;
@@ -7,6 +7,8 @@ import libs.errs.Guard;
 import libs.errs.Result;
 import libs.errs.UnitResult;
 import lombok.Getter;
+import microarch.delivery.core.domain.model.kernel.Location;
+import microarch.delivery.core.domain.model.kernel.Volume;
 
 import java.util.UUID;
 

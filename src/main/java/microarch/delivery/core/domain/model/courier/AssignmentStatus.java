@@ -1,4 +1,4 @@
-package microarch.delivery.core.domain.model.kernel;
+package microarch.delivery.core.domain.model.courier;
 
 public enum AssignmentStatus {
     ASSIGNED,

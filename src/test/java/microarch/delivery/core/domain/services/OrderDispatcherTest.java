@@ -2,9 +2,9 @@ package microarch.delivery.core.domain.services;
 
 import libs.errs.Error;
 import libs.errs.GeneralErrors;
+import microarch.delivery.core.domain.model.courier.Assignment.AssignmentSnapshot;
+import microarch.delivery.core.domain.model.courier.AssignmentStatus;
 import microarch.delivery.core.domain.model.courier.Courier;
-import microarch.delivery.core.domain.model.kernel.Assignment.AssignmentSnapshot;
-import microarch.delivery.core.domain.model.kernel.AssignmentStatus;
 import microarch.delivery.core.domain.model.kernel.Location;
 import microarch.delivery.core.domain.model.kernel.Volume;
 import microarch.delivery.core.domain.model.order.Order;

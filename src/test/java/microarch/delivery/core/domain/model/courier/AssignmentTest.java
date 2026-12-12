@@ -1,7 +1,9 @@
-package microarch.delivery.core.domain.model.kernel;
+package microarch.delivery.core.domain.model.courier;
 
 import libs.errs.Error;
 import libs.errs.GeneralErrors;
+import microarch.delivery.core.domain.model.kernel.Location;
+import microarch.delivery.core.domain.model.kernel.Volume;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;

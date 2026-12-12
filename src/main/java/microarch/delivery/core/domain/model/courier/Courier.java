@@ -7,9 +7,7 @@ import libs.errs.Guard;
 import libs.errs.Result;
 import libs.errs.UnitResult;
 import lombok.Getter;
-import microarch.delivery.core.domain.model.kernel.AssignmentStatus;
-import microarch.delivery.core.domain.model.kernel.Assignment;
-import microarch.delivery.core.domain.model.kernel.Assignment.AssignmentSnapshot;
+import microarch.delivery.core.domain.model.courier.Assignment.AssignmentSnapshot;
 import microarch.delivery.core.domain.model.kernel.Location;
 import microarch.delivery.core.domain.model.kernel.Volume;
 import microarch.delivery.core.domain.model.order.Order;
@@ -25,7 +23,7 @@ public class Courier extends Aggregate<UUID> {
     private static final Volume MAX_VOLUME = Volume.create(20).getValueOrThrow();
 
     @Getter
-    private String name;
+    private final String name;
     @Getter
     private Location location;
     @Getter

@@ -10,9 +10,9 @@ import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import microarch.delivery.core.domain.model.kernel.Assignment;
-import microarch.delivery.core.domain.model.kernel.Assignment.AssignmentSnapshot;
-import microarch.delivery.core.domain.model.kernel.AssignmentStatus;
+import microarch.delivery.core.domain.model.courier.Assignment;
+import microarch.delivery.core.domain.model.courier.Assignment.AssignmentSnapshot;
+import microarch.delivery.core.domain.model.courier.AssignmentStatus;
 import microarch.delivery.core.domain.model.kernel.Location;
 import microarch.delivery.core.domain.model.kernel.Volume;
 

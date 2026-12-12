@@ -7,14 +7,14 @@ import libs.errs.Guard;
 import libs.errs.Result;
 import libs.errs.UnitResult;
 import lombok.Getter;
-import microarch.delivery.core.domain.model.kernel.AssignmentStatus;
-import microarch.delivery.core.domain.model.kernel.Assignment;
-import microarch.delivery.core.domain.model.kernel.Assignment.AssignmentSnapshot;
+import microarch.delivery.core.domain.model.courier.Assignment.AssignmentSnapshot;
 import microarch.delivery.core.domain.model.kernel.Location;
 import microarch.delivery.core.domain.model.kernel.Volume;
 import microarch.delivery.core.domain.model.order.Order;
 
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -23,29 +23,71 @@ public class Courier extends Aggregate<UUID> {
     private static final Volume MAX_VOLUME = Volume.create(20).getValueOrThrow();
 
     @Getter
-    private String name;
+    private final String name;
     @Getter
     private Location location;
     @Getter
     private Volume volume;
     private final Map<UUID, Assignment> assignments = new HashMap<>();
 
-    private Courier(String name, Location location) {
-        super(UUID.randomUUID());
+    private Courier(UUID id, String name, Location location, Volume volume) {
+        super(id);
         this.name = name;
         this.location = location;
-        this.volume = Volume.create(0).getValueOrThrow();
+        this.volume = volume;
     }
 
     public static Result<Courier, Error> create(String name, Location location) {
-        var err = Guard.againstNullOrEmpty(name, "name");
+        return restore(UUID.randomUUID(), name, location, Volume.ZERO_VOLUME, List.of());
+    }
+
+    public static Result<Courier, Error> restore(
+            UUID id, String name, Location location, Volume volume, Collection<AssignmentSnapshot> assignments
+    ) {
+        var err = Guard.againstNullOrEmpty(id, "id");
+        if (err != null) {
+            return Result.failure(err);
+        }
+        err = Guard.againstNullOrEmpty(name, "name");
         if (err != null) {
             return Result.failure(err);
         }
         if (location == null) {
             return Result.failure(GeneralErrors.valueIsRequired("location"));
         }
-        return Result.success(new Courier(name, location));
+        if (volume == null) {
+            return Result.failure(GeneralErrors.valueIsRequired("volume"));
+        }
+        if (volume.getValue() > MAX_VOLUME.getValue()) {
+            return Result.failure(Errors.tooMuchVolume());
+        }
+        if (assignments == null) {
+            return Result.failure(GeneralErrors.valueIsRequired("assignments"));
+        }
+
+        var courier = new Courier(id, name, location, volume);
+        long assignedVolume = 0;
+        for (var snapshot : assignments) {
+            if (snapshot == null) {
+                return Result.failure(GeneralErrors.valueIsRequired("assignment"));
+            }
+            var assignmentResult = Assignment.restore(
+                    snapshot.id(), snapshot.orderId(), snapshot.volume(), snapshot.location(), snapshot.status()
+            );
+            if (assignmentResult.isFailure()) {
+                return Result.failure(assignmentResult.getError());
+            }
+            if (courier.assignments.putIfAbsent(snapshot.orderId(), assignmentResult.getValue()) != null) {
+                return Result.failure(Order.Errors.orderAlreadyAssigned());
+            }
+            if (snapshot.status() == AssignmentStatus.ASSIGNED) {
+                assignedVolume += snapshot.volume().getValue();
+            }
+        }
+        if (assignedVolume != volume.getValue()) {
+            return Result.failure(GeneralErrors.valueIsInvalid("volume", volume.getValue()));
+        }
+        return Result.success(courier);
     }
 
     public Map<UUID, AssignmentSnapshot> getAssignments() {

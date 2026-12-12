@@ -18,9 +18,14 @@ public class Order extends Aggregate<UUID> {
     private final Location location;
     @Getter
     private final Volume volume;
+    @Getter
     private OrderStatus status;
 
     public static Result<Order, Error> create(UUID id, Location location, Volume volume) {
+        return restore(id, location, volume, OrderStatus.CREATED);
+    }
+
+    public static Result<Order, Error> restore(UUID id, Location location, Volume volume, OrderStatus status) {
         var err = Guard.againstNullOrEmpty(id, "id");
         if (err != null) {
             return Result.failure(err);
@@ -34,14 +39,17 @@ public class Order extends Aggregate<UUID> {
         if (volume.getValue() <= 0) {
             return Result.failure(GeneralErrors.valueMustBeGreaterThan("volume", volume.getValue(), 0));
         }
-        return Result.success(new Order(id, location, volume));
+        if (status == null) {
+            return Result.failure(GeneralErrors.valueIsRequired("status"));
+        }
+        return Result.success(new Order(id, location, volume, status));
     }
 
-    private Order(UUID id, Location location, Volume volume) {
+    private Order(UUID id, Location location, Volume volume, OrderStatus status) {
         super(id);
         this.location = location;
         this.volume = volume;
-        this.status = OrderStatus.CREATED;
+        this.status = status;
     }
 
     public UnitResult<Error> assignOrder() {

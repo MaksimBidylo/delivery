@@ -51,4 +51,11 @@ public class OrderPostgresRepository implements OrderRepository {
                 .map(OrderModel::toDomain)
                 .toList();
     }
+
+    @Override
+    public List<Order> findAllNotCompleted() {
+        return orderJpaRepository.findAllByStatusIn(List.of(OrderStatus.CREATED, OrderStatus.ASSIGNED)).stream()
+                .map(OrderModel::toDomain)
+                .toList();
+    }
 }

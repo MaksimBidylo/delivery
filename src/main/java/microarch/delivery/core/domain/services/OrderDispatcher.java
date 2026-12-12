@@ -5,9 +5,11 @@ import libs.errs.GeneralErrors;
 import libs.errs.Result;
 import microarch.delivery.core.domain.model.courier.Courier;
 import microarch.delivery.core.domain.model.order.Order;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+@Service
 public final class OrderDispatcher {
 
     public Result<Courier, Error> dispatch(Order order, List<Courier> couriers) {

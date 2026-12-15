@@ -5,6 +5,7 @@ import libs.errs.GeneralErrors;
 import libs.errs.Result;
 import lombok.RequiredArgsConstructor;
 import microarch.delivery.core.application.query.dto.CourierDto;
+import microarch.delivery.core.application.query.dto.LocationDto;
 import microarch.delivery.core.ports.out.CourierRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +26,11 @@ public class GetAllCouriersQueryHandlerImpl implements GetAllCouriersQueryHandle
         }
 
         var couriers = courierRepository.findAll().stream()
-                .map(courier -> new CourierDto(courier.getId(), courier.getName(), courier.getLocation()))
+                .map(courier -> {
+                    var location = courier.getLocation();
+                    return new CourierDto(courier.getId(), courier.getName(),
+                            new LocationDto(location.getHorizontalCoordinate(), location.getVerticalCoordinate()));
+                })
                 .toList();
         return Result.success(couriers);
     }

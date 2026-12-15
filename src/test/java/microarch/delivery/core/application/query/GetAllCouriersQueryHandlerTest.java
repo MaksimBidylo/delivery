@@ -2,6 +2,7 @@ package microarch.delivery.core.application.query;
 
 import libs.errs.GeneralErrors;
 import microarch.delivery.core.application.query.dto.CourierDto;
+import microarch.delivery.core.application.query.dto.LocationDto;
 import microarch.delivery.core.domain.model.courier.Courier;
 import microarch.delivery.core.domain.model.kernel.Location;
 import microarch.delivery.core.ports.out.CourierRepository;
@@ -30,8 +31,8 @@ class GetAllCouriersQueryHandlerTest {
 
         assertTrue(result.isSuccess());
         assertEquals(List.of(
-                new CourierDto(first.getId(), first.getName(), first.getLocation()),
-                new CourierDto(second.getId(), second.getName(), second.getLocation())
+                new CourierDto(first.getId(), first.getName(), new LocationDto(2, 5)),
+                new CourierDto(second.getId(), second.getName(), new LocationDto(7, 3))
         ), result.getValue());
     }
 

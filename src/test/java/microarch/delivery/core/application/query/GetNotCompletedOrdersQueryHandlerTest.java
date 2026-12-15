@@ -1,6 +1,7 @@
 package microarch.delivery.core.application.query;
 
 import libs.errs.GeneralErrors;
+import microarch.delivery.core.application.query.dto.LocationDto;
 import microarch.delivery.core.application.query.dto.OrderDto;
 import microarch.delivery.core.domain.model.kernel.Location;
 import microarch.delivery.core.domain.model.kernel.Volume;
@@ -33,8 +34,8 @@ class GetNotCompletedOrdersQueryHandlerTest {
 
         assertTrue(result.isSuccess());
         assertEquals(List.of(
-                new OrderDto(created.getId(), created.getLocation()),
-                new OrderDto(assigned.getId(), assigned.getLocation())
+                new OrderDto(created.getId(), new LocationDto(2, 5)),
+                new OrderDto(assigned.getId(), new LocationDto(7, 3))
         ), result.getValue());
     }
 

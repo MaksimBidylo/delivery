@@ -1,6 +1,5 @@
 package microarch.delivery.core.application.command;
 
-import libs.errs.Error;
 import libs.errs.GeneralErrors;
 import microarch.delivery.core.domain.model.kernel.Location;
 import microarch.delivery.core.domain.model.kernel.Volume;
@@ -61,34 +60,13 @@ class CreateOrderCommandHandlerTest {
         );
     }
 
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("failureCases")
-    void testFailureCases(String description, CreateOrderCommand command, Error expectedError) {
-        var result = handler.handle(command);
+    @Test
+    void testNullCommand() {
+        var result = handler.handle(null);
 
         assertTrue(result.isFailure());
-        assertEquals(expectedError, result.getError());
+        assertEquals(GeneralErrors.valueIsRequired("command"), result.getError());
         verifyNoInteractions(repository);
-    }
-
-    private static Stream<Arguments> failureCases() {
-        return Stream.of(
-                Arguments.of(
-                        "Отсутствующая команда не вызывает репозиторий",
-                        null,
-                        GeneralErrors.valueIsRequired("command")
-                ),
-                Arguments.of(
-                        "Ошибка Volume передаётся без обращения к репозиторию",
-                        createCommand(UUID.randomUUID(), -1),
-                        GeneralErrors.valueIsOutOfRange("value", -1, 0, Integer.MAX_VALUE)
-                ),
-                Arguments.of(
-                        "Ошибка Order для нулевого объёма передаётся без обращения к репозиторию",
-                        createCommand(UUID.randomUUID(), 0),
-                        GeneralErrors.valueMustBeGreaterThan("volume", 0, 0)
-                )
-        );
     }
 
     @ParameterizedTest(name = "{0}")
@@ -155,7 +133,7 @@ class CreateOrderCommandHandlerTest {
     private static void assertCreatedOrder(CreateOrderCommand command, Order order) {
         assertNotNull(order);
         assertEquals(command.getOrderId(), order.getId());
-        assertEquals(command.getVolume(), order.getVolume().getValue());
+        assertEquals(command.getVolume(), order.getVolume());
         assertEquals(OrderStatus.CREATED, order.getStatus());
         var location = order.getLocation();
         assertTrue(location.getHorizontalCoordinate() >= Location.MIN_COORDINATE

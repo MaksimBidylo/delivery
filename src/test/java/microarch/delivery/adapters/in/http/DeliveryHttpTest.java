@@ -75,6 +75,17 @@ class DeliveryHttpTest {
     }
 
     @Test
+    void rejectsStringVolumeBeforeCallingHandler() throws Exception {
+        mvc.perform(post("/api/v1/orders").contentType(APPLICATION_JSON).content("""
+                {"id":"%s","volume":"5","address":{"country":"Россия","city":"Москва",
+                 "street":"Тверская","house":"10","apartment":"42"}}
+                """.formatted(orderId)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
+        verifyNoInteractions(createOrder);
+    }
+
+    @Test
     void createsCourierAndReturnsGeneratedId() throws Exception {
         when(createCourier.handle(argThat(command -> command.getName().equals("Анна"))))
                 .thenReturn(Result.success(courierId));
@@ -132,7 +143,10 @@ class DeliveryHttpTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"{", "{\"x\":2}", "{\"x\":0,\"y\":5}", "{\"x\":1,\"y\":11}", "{\"x\":2.5,\"y\":3}"})
+    @ValueSource(strings = {
+            "{", "{\"x\":2}", "{\"x\":0,\"y\":5}", "{\"x\":1,\"y\":11}", "{\"x\":2.5,\"y\":3}",
+            "{\"x\":\"2\",\"y\":3}", "{\"x\":2,\"y\":\"3\"}"
+    })
     void rejectsInvalidMoveBeforeCallingHandler(String body) throws Exception {
         mvc.perform(post("/api/v1/couriers/{id}/move", courierId).contentType(APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())

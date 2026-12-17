@@ -57,6 +57,10 @@ class CourierPostgresRepositoryTest extends PostgresTestBase {
     private static Stream<Arguments> addCases() {
         return Stream.of(
                 Arguments.of(
+                        "Сохранение имени курьера длиннее 255 символов",
+                        createCourier("Я".repeat(256), 1, 1)
+                ),
+                Arguments.of(
                         "Сохранение и восстановление курьера без назначений с нулевой загрузкой",
                         createCourier("Курьер №1", 1, 10)
                 ),

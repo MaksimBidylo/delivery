@@ -55,6 +55,10 @@ class DeliveryHttpTest {
 
     private final UUID orderId = UUID.randomUUID();
     private final UUID courierId = UUID.randomUUID();
+    private final String orderBody = """
+            {"id":"%s","volume":5,"address":{"country":"Россия","city":"Москва",
+             "street":"Тверская","house":"10","apartment":"42"}}
+            """.formatted(orderId);
 
     @Test
     void createsOrderWithAddressAndVolume() throws Exception {
@@ -66,12 +70,39 @@ class DeliveryHttpTest {
                 && command.getAddress().getHouse().equals("10")
                 && command.getAddress().getApartment().equals("42")))).thenReturn(UnitResult.success());
 
-        mvc.perform(post("/api/v1/orders").contentType(APPLICATION_JSON).content("""
-                {"id":"%s","volume":5,"address":{"country":"Россия","city":"Москва",
-                 "street":"Тверская","house":"10","apartment":"42"}}
-                """.formatted(orderId)))
+        mvc.perform(post("/api/v1/orders").contentType(APPLICATION_JSON).content(orderBody))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.orderId").value(orderId.toString()));
+    }
+
+    @Test
+    void rejectsUnknownAddress() throws Exception {
+        var error = CreateOrderCommandHandler.Errors.addressNotFound();
+        when(createOrder.handle(any())).thenReturn(UnitResult.failure(error));
+
+        mvc.perform(post("/api/v1/orders").contentType(APPLICATION_JSON).content(orderBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
+    }
+
+    @Test
+    void reportsDuplicateOrderAsConflict() throws Exception {
+        var error = CreateOrderCommandHandler.Errors.orderAlreadyExists(orderId);
+        when(createOrder.handle(any())).thenReturn(UnitResult.failure(error));
+
+        mvc.perform(post("/api/v1/orders").contentType(APPLICATION_JSON).content(orderBody))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(409));
+    }
+
+    @Test
+    void hidesGeoFailureDetails() throws Exception {
+        when(createOrder.handle(any())).thenThrow(new IllegalStateException("Geo unavailable"));
+
+        mvc.perform(post("/api/v1/orders").contentType(APPLICATION_JSON).content(orderBody))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value(500))
+                .andExpect(jsonPath("$.message").value("Внутренняя ошибка сервиса"));
     }
 
     @Test

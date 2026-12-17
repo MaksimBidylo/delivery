@@ -40,7 +40,11 @@ public class OrderController implements CreateOrderApi, CompleteOrderApi, GetOrd
                 newOrder.getId(), address.getCountry(), address.getCity(), address.getStreet(),
                 address.getHouse(), address.getApartment(), newOrder.getVolume()
         ), BAD_REQUEST);
-        requireSuccess(createOrderHandler.handle(command), CONFLICT);
+        var result = createOrderHandler.handle(command);
+        if (result.isFailure()) {
+            var unknownAddress = result.getError().equals(CreateOrderCommandHandler.Errors.addressNotFound());
+            requireSuccess(result, unknownAddress ? BAD_REQUEST : CONFLICT);
+        }
         return ResponseEntity.status(CREATED).body(new CreateOrderResponse(command.getOrderId()));
     }
 

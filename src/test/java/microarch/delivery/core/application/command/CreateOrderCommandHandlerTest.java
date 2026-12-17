@@ -5,6 +5,7 @@ import microarch.delivery.core.domain.model.kernel.Location;
 import microarch.delivery.core.domain.model.kernel.Volume;
 import microarch.delivery.core.domain.model.order.Order;
 import microarch.delivery.core.domain.model.order.OrderStatus;
+import microarch.delivery.core.ports.out.GeoService;
 import microarch.delivery.core.ports.out.OrderRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -32,19 +33,22 @@ import static org.mockito.Mockito.when;
 class CreateOrderCommandHandlerTest {
 
     private final OrderRepository repository = mock(OrderRepository.class);
-    private final CreateOrderCommandHandler handler = new CreateOrderCommandHandlerImpl(repository);
+    private final GeoService geoService = mock(GeoService.class);
+    private final CreateOrderCommandHandler handler = new CreateOrderCommandHandlerImpl(repository, geoService);
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("successfulCases")
     void testSuccessfulCases(String description, CreateOrderCommand command) {
         when(repository.findById(command.getOrderId())).thenReturn(Optional.empty());
+        var location = Location.mustCreate(7, 2);
+        when(geoService.getLocation(command.getAddress())).thenReturn(Optional.of(location));
 
         var result = handler.handle(command);
 
         assertTrue(result.isSuccess());
         var savedOrder = ArgumentCaptor.forClass(Order.class);
         verify(repository).add(savedOrder.capture());
-        assertCreatedOrder(command, savedOrder.getValue());
+        assertCreatedOrder(command, savedOrder.getValue(), location);
     }
 
     private static Stream<Arguments> successfulCases() {
@@ -66,7 +70,28 @@ class CreateOrderCommandHandlerTest {
 
         assertTrue(result.isFailure());
         assertEquals(GeneralErrors.valueIsRequired("command"), result.getError());
-        verifyNoInteractions(repository);
+        verifyNoInteractions(repository, geoService);
+    }
+
+    @Test
+    void rejectsUnknownAddress() {
+        var command = createCommand(UUID.randomUUID(), 5);
+        when(geoService.getLocation(command.getAddress())).thenReturn(Optional.empty());
+
+        var result = handler.handle(command);
+
+        assertEquals(CreateOrderCommandHandler.Errors.addressNotFound(), result.getError());
+        verify(repository, never()).add(any());
+    }
+
+    @Test
+    void doesNotSaveOrderWhenGeoFails() {
+        var command = createCommand(UUID.randomUUID(), 5);
+        var failure = new IllegalStateException("Geo unavailable");
+        when(geoService.getLocation(command.getAddress())).thenThrow(failure);
+
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> handler.handle(command)));
+        verify(repository, never()).add(any());
     }
 
     @ParameterizedTest(name = "{0}")
@@ -81,6 +106,7 @@ class CreateOrderCommandHandlerTest {
         assertTrue(result.isFailure());
         assertEquals(CreateOrderCommandHandler.Errors.orderAlreadyExists(existing.getId()), result.getError());
         assertEquals(originalStatus, existing.getStatus());
+        verifyNoInteractions(geoService);
         verify(repository, never()).add(any(Order.class));
     }
 
@@ -105,6 +131,7 @@ class CreateOrderCommandHandlerTest {
     void testRepositoryFailure() {
         var command = createCommand(UUID.randomUUID(), 5);
         var failure = new IllegalStateException("Database unavailable");
+        when(geoService.getLocation(command.getAddress())).thenReturn(Optional.of(Location.mustCreate(3, 8)));
         when(repository.findById(command.getOrderId())).thenReturn(Optional.empty());
         doThrow(failure).when(repository).add(any(Order.class));
 
@@ -130,15 +157,11 @@ class CreateOrderCommandHandlerTest {
         return order;
     }
 
-    private static void assertCreatedOrder(CreateOrderCommand command, Order order) {
+    private static void assertCreatedOrder(CreateOrderCommand command, Order order, Location location) {
         assertNotNull(order);
         assertEquals(command.getOrderId(), order.getId());
         assertEquals(command.getVolume(), order.getVolume());
         assertEquals(OrderStatus.CREATED, order.getStatus());
-        var location = order.getLocation();
-        assertTrue(location.getHorizontalCoordinate() >= Location.MIN_COORDINATE
-                && location.getHorizontalCoordinate() <= Location.MAX_COORDINATE);
-        assertTrue(location.getVerticalCoordinate() >= Location.MIN_COORDINATE
-                && location.getVerticalCoordinate() <= Location.MAX_COORDINATE);
+        assertEquals(location, order.getLocation());
     }
 }

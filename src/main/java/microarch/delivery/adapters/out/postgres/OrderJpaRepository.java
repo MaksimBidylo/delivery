@@ -13,4 +13,6 @@ public interface OrderJpaRepository extends JpaRepository<OrderModel, UUID> {
     Optional<OrderModel> findFirstByStatus(OrderStatus status);
 
     List<OrderModel> findAllByStatus(OrderStatus status);
+
+    List<OrderModel> findAllByStatusIn(List<OrderStatus> statuses);
 }

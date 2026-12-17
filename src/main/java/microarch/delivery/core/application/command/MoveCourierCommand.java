@@ -18,6 +18,14 @@ public final class MoveCourierCommand {
     private final UUID courierId;
     private final Location location;
 
+    public static Result<MoveCourierCommand, Error> create(UUID courierId, int x, int y) {
+        var locationResult = Location.create(x, y);
+        if (locationResult.isFailure()) {
+            return Result.failure(locationResult.getError());
+        }
+        return create(courierId, locationResult.getValue());
+    }
+
     public static Result<MoveCourierCommand, Error> create(UUID courierId, Location location) {
         var err = Guard.againstNullOrEmpty(courierId, "courierId");
         if (err != null) {

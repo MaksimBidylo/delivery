@@ -27,6 +27,7 @@ class CreateCourierCommandHandlerTest {
         assertTrue(result.isSuccess());
         var savedCourier = ArgumentCaptor.forClass(Courier.class);
         verify(repository).add(savedCourier.capture());
+        assertEquals(savedCourier.getValue().getId(), result.getValue());
         assertEquals(command.getName(), savedCourier.getValue().getName());
         assertEquals(Location.mustCreate(1, 1), savedCourier.getValue().getLocation());
     }

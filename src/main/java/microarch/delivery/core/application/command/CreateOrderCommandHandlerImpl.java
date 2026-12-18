@@ -4,19 +4,18 @@ import libs.errs.Error;
 import libs.errs.GeneralErrors;
 import libs.errs.UnitResult;
 import lombok.RequiredArgsConstructor;
-import microarch.delivery.core.domain.model.kernel.Location;
 import microarch.delivery.core.domain.model.order.Order;
+import microarch.delivery.core.ports.out.GeoService;
 import microarch.delivery.core.ports.out.OrderRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 @RequiredArgsConstructor
 public class CreateOrderCommandHandlerImpl implements CreateOrderCommandHandler {
 
     private final OrderRepository orderRepository;
+    private final GeoService geoService;
 
     @Override
     @Transactional
@@ -25,26 +24,22 @@ public class CreateOrderCommandHandlerImpl implements CreateOrderCommandHandler 
             return UnitResult.failure(GeneralErrors.valueIsRequired("command"));
         }
 
-        var orderResult = Order.create(command.getOrderId(), randomLocation(), command.getVolume());
+        var orderId = command.getOrderId();
+        if (orderRepository.findById(orderId).isPresent()) {
+            return UnitResult.failure(Errors.orderAlreadyExists(orderId));
+        }
+
+        var location = geoService.getLocation(command.getAddress());
+        if (location.isEmpty()) {
+            return UnitResult.failure(Errors.addressNotFound());
+        }
+
+        var orderResult = Order.create(orderId, location.get(), command.getVolume());
         if (orderResult.isFailure()) {
             return UnitResult.failure(orderResult.getError());
         }
 
-        var order = orderResult.getValue();
-        if (orderRepository.findById(order.getId()).isPresent()) {
-            return UnitResult.failure(Errors.orderAlreadyExists(order.getId()));
-        }
-
-        orderRepository.add(order);
+        orderRepository.add(orderResult.getValue());
         return UnitResult.success();
     }
-
-    private static Location randomLocation() {
-        var random = ThreadLocalRandom.current();
-        return Location.mustCreate(
-                random.nextInt(Location.MIN_COORDINATE, Location.MAX_COORDINATE + 1),
-                random.nextInt(Location.MIN_COORDINATE, Location.MAX_COORDINATE + 1)
-        );
-    }
-
 }

@@ -7,7 +7,7 @@ import org.springframework.test.context.jdbc.SqlConfig;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 @Sql(
-        statements = "TRUNCATE TABLE assignments, couriers, orders",
+        statements = "TRUNCATE TABLE assignments, couriers, orders, outbox",
         config = @SqlConfig(transactionMode = SqlConfig.TransactionMode.ISOLATED)
 )
 public abstract class PostgresTestBase {

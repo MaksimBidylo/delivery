@@ -23,6 +23,7 @@ class OrderPostgresRepositoryUnitTest {
         var created = createOrder(2, 5);
         var assigned = createOrder(7, 3);
         assigned.assignOrder().getOrElseThrow();
+        assigned.clearDomainEvents();
         when(jpaRepository.findAllByStatusIn(List.of(OrderStatus.CREATED, OrderStatus.ASSIGNED)))
                 .thenReturn(List.of(OrderModel.fromDomain(created), OrderModel.fromDomain(assigned)));
 

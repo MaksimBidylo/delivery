@@ -4,6 +4,8 @@ import libs.errs.Error;
 import libs.errs.GeneralErrors;
 import microarch.delivery.core.domain.model.kernel.Location;
 import microarch.delivery.core.domain.model.kernel.Volume;
+import microarch.delivery.core.domain.model.order.events.OrderAssignedDomainEvent;
+import microarch.delivery.core.domain.model.order.events.OrderCompletedDomainEvent;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -15,6 +17,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OrderTest {
@@ -36,6 +39,7 @@ class OrderTest {
             assertEquals(id, order.getId());
             assertEquals(location, order.getLocation());
             assertEquals(volume, order.getVolume());
+            assertTrue(order.getDomainEvents().isEmpty());
         }
 
         @ParameterizedTest(name = "{0}")
@@ -108,6 +112,9 @@ class OrderTest {
 
             assertTrue(result.isSuccess());
             assertEquals(Order.Errors.orderAlreadyAssigned(), order.assignOrder().getError());
+            assertEquals(1, order.getDomainEvents().size());
+            var event = assertInstanceOf(OrderAssignedDomainEvent.class, order.getDomainEvents().getFirst());
+            assertEquals(order.getId(), event.getOrderId());
         }
 
         @ParameterizedTest(name = "{0}")
@@ -146,11 +153,15 @@ class OrderTest {
         @Test
         void completesAssignedOrder() {
             var order = assignedOrder();
+            order.clearDomainEvents();
 
             var result = order.completeOrder();
 
             assertTrue(result.isSuccess());
-            assertEquals(Order.Errors.orderAlreadyCompleted(), order.assignOrder().getError());
+            assertEquals(Order.Errors.orderAlreadyCompleted(), order.completeOrder().getError());
+            assertEquals(1, order.getDomainEvents().size());
+            var event = assertInstanceOf(OrderCompletedDomainEvent.class, order.getDomainEvents().getFirst());
+            assertEquals(order.getId(), event.getOrderId());
         }
 
         @ParameterizedTest(name = "{0}")

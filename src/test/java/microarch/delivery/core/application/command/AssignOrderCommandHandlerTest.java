@@ -1,5 +1,6 @@
 package microarch.delivery.core.application.command;
 
+import libs.ddd.DomainEventPublisher;
 import libs.errs.GeneralErrors;
 import microarch.delivery.core.domain.model.courier.AssignmentStatus;
 import microarch.delivery.core.domain.model.courier.Courier;
@@ -35,8 +36,9 @@ class AssignOrderCommandHandlerTest {
 
     private final OrderRepository orders = mock(OrderRepository.class);
     private final CourierRepository couriers = mock(CourierRepository.class);
+    private final DomainEventPublisher events = mock(DomainEventPublisher.class);
     private final AssignOrderCommandHandler handler =
-            new AssignOrderCommandHandlerImpl(orders, couriers, new OrderDispatcher());
+            new AssignOrderCommandHandlerImpl(orders, couriers, new OrderDispatcher(), events);
 
     @Test
     void testSuccessfulCase() {
@@ -54,6 +56,7 @@ class AssignOrderCommandHandlerTest {
         verify(orders).update(same(order));
         verify(couriers).update(same(nearest));
         verify(couriers, never()).update(same(far));
+        verify(events).publish(List.of(order));
     }
 
     @Test
@@ -65,7 +68,7 @@ class AssignOrderCommandHandlerTest {
         assertTrue(result.isSuccess());
         verify(orders).findAnyCreated();
         verifyNoMoreInteractions(orders);
-        verifyNoInteractions(couriers);
+        verifyNoInteractions(couriers, events);
     }
 
     @Test
@@ -74,7 +77,7 @@ class AssignOrderCommandHandlerTest {
 
         assertTrue(result.isFailure());
         assertEquals(GeneralErrors.valueIsRequired("command"), result.getError());
-        verifyNoInteractions(orders, couriers);
+        verifyNoInteractions(orders, couriers, events);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -90,6 +93,7 @@ class AssignOrderCommandHandlerTest {
         assertEquals(OrderDispatcher.Errors.noSuitableCourier(), result.getError());
         verify(orders, never()).update(any());
         verify(couriers, never()).update(any());
+        verifyNoInteractions(events);
     }
 
     private static Stream<Arguments> failureCases() {

@@ -1,5 +1,6 @@
 package microarch.delivery.core.application.command;
 
+import libs.ddd.DomainEventPublisher;
 import libs.errs.Error;
 import libs.errs.GeneralErrors;
 import microarch.delivery.core.domain.model.courier.AssignmentStatus;
@@ -12,6 +13,7 @@ import microarch.delivery.core.ports.out.CourierRepository;
 import microarch.delivery.core.ports.out.OrderRepository;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -29,7 +31,8 @@ class CompleteOrderCommandHandlerTest {
 
     private final CourierRepository couriers = mock(CourierRepository.class);
     private final OrderRepository orders = mock(OrderRepository.class);
-    private final CompleteOrderCommandHandler handler = new CompleteOrderCommandHandlerImpl(couriers, orders);
+    private final DomainEventPublisher events = mock(DomainEventPublisher.class);
+    private final CompleteOrderCommandHandler handler = new CompleteOrderCommandHandlerImpl(couriers, orders, events);
 
     private final Courier courier = Courier.create("Анна", Location.mustCreate(3, 4)).getValueOrThrow();
     private final Order order = Order.create(UUID.randomUUID(), Location.mustCreate(3, 5),
@@ -46,6 +49,7 @@ class CompleteOrderCommandHandlerTest {
         assertTrue(result.isSuccess());
         verify(couriers).update(same(courier));
         verify(orders).update(same(order));
+        verify(events).publish(List.of(order));
         assertEquals(AssignmentStatus.COMPLETED, courier.getAssignments().get(order.getId()).status());
         assertEquals(Volume.ZERO_VOLUME, courier.getVolume());
         assertEquals(OrderStatus.COMPLETED, order.getStatus());
@@ -57,7 +61,7 @@ class CompleteOrderCommandHandlerTest {
 
         assertTrue(result.isFailure());
         assertEquals(GeneralErrors.valueIsRequired("command"), result.getError());
-        verifyNoInteractions(couriers, orders);
+        verifyNoInteractions(couriers, orders, events);
     }
 
     @Test
@@ -119,6 +123,7 @@ class CompleteOrderCommandHandlerTest {
     private void givenAssignedOrder() {
         givenCourierAndOrder();
         order.assignOrder().getOrElseThrow();
+        order.clearDomainEvents();
         courier.assignOrder(order).getOrElseThrow();
     }
 
@@ -129,5 +134,6 @@ class CompleteOrderCommandHandlerTest {
         assertEquals(expectedError, result.getError());
         verify(couriers, never()).update(any());
         verify(orders, never()).update(any());
+        verifyNoInteractions(events);
     }
 }
